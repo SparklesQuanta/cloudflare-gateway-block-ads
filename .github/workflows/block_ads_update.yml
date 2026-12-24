@@ -15,6 +15,9 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Fault injection test
+        run: exit 1
+
       - name: Run the script
         env:
           API_TOKEN: ${{ secrets.CLOUDFLARE_TOKEN }}
@@ -26,13 +29,15 @@ jobs:
 
       - name: Send Telegram notification on failure
         if: failure()
-        uses: appleboy/telegram-action@master
-        with:
-          to: ${{ secrets.TELEGRAM_TO }}
-          token: ${{ secrets.TELEGRAM_TOKEN }}
-          message: |
-            🚨
-            Все поломалось!
-            О нет!
-            Cloudflare AdBlock не работает!
-            Скрипт не смог обновить списки!
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TG_CHAT: ${{ secrets.TELEGRAM_TO }}
+        run: |
+          MSG="Збій оновлення Cloudflare AdBlock
+          Репозиторій: ${GITHUB_REPOSITORY}
+          Гілка: ${GITHUB_REF_NAME}
+          Час: $(TZ=Europe/Kyiv date '+%d.%m.%Y %H:%M:%S')
+          Лог: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          curl -sS --fail "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TG_CHAT}" \
+            --data-urlencode "text=${MSG}" > /dev/null
