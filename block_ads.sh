@@ -48,9 +48,10 @@ echo "Clean domains remaining: $(wc -l < adguard_domains.txt)"
 # Ensure the file is not empty
 [[ -s adguard_domains.txt ]] || error "The domains list is empty after processing"
 
+head -n 100000 adguard_domains.txt > trimmed.tmp && mv trimmed.tmp adguard_domains.txt
+
 # Check if the file has changed
 git diff --exit-code adguard_domains.txt > /dev/null && silent_error "The domains list has not changed"
-
 # Calculate the number of lines in the file
 total_lines=$(wc -l < adguard_domains.txt)
 
